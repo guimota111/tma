@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fluxo de TMA — Patologia</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">🔬</span>
+      <div>
+        <h1>Fluxo de TMA</h1>
+        <p class="subtitle">Mapeamento de Tissue Microarray</p>
+      </div>
+    </div>
+    <div class="topbar-actions" id="topbarActions" hidden>
+      <button class="btn ghost" id="btnReset" type="button">Novo mapa</button>
+      <button class="btn ghost" id="btnImport" type="button">Importar</button>
+      <button class="btn ghost" id="btnExportJson" type="button">Exportar JSON</button>
+      <button class="btn" id="btnExportCsv" type="button">Exportar CSV</button>
+      <input type="file" id="fileImport" accept="application/json" hidden />
+    </div>
+  </header>
+
+  <!-- ETAPA 1: Configuração -->
+  <main id="setupScreen" class="screen">
+    <section class="card setup">
+      <h2>Configurar o papel do TMA</h2>
+      <p class="muted">Defina quantas bolinhas (focos / cores) o seu papel de TMA possui.</p>
+
+      <form id="setupForm" class="setup-form">
+        <div class="grid-2">
+          <label class="field">
+            <span>Bolinhas na vertical (linhas)</span>
+            <input type="number" id="inputRows" min="1" max="40" value="6" required />
+          </label>
+          <label class="field">
+            <span>Bolinhas na horizontal (colunas)</span>
+            <input type="number" id="inputCols" min="1" max="40" value="8" required />
+          </label>
+        </div>
+
+        <fieldset class="field">
+          <legend>Rótulo das linhas</legend>
+          <div class="radio-row">
+            <label><input type="radio" name="rowLabel" value="letters" checked /> Letras (A, B, C…)</label>
+            <label><input type="radio" name="rowLabel" value="numbers" /> Números (1, 2, 3…)</label>
+          </div>
+        </fieldset>
+
+        <fieldset class="field">
+          <legend>Ordem de percurso (foco a foco)</legend>
+          <div class="radio-row">
+            <label><input type="radio" name="order" value="row" checked /> Linha por linha (←→ sempre da esquerda)</label>
+            <label><input type="radio" name="order" value="serpentine" /> Serpentina (←→ alternando o sentido)</label>
+          </div>
+        </fieldset>
+
+        <fieldset class="field">
+          <legend>Informações de cada foco</legend>
+          <p class="muted small">O sistema vai pedir estes campos em cada bolinha. Edite à vontade.</p>
+          <div id="fieldsList" class="fields-list"></div>
+          <button type="button" class="btn ghost small" id="btnAddField">+ Adicionar campo</button>
+        </fieldset>
+
+        <div class="setup-footer">
+          <div class="preview-count muted" id="previewCount"></div>
+          <button type="submit" class="btn big">Gerar mapa →</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <!-- ETAPA 2: Mapa + percurso guiado -->
+  <main id="workScreen" class="screen" hidden>
+    <div class="work-layout">
+      <section class="card map-card">
+        <div class="map-head">
+          <h2>Mapa do TMA</h2>
+          <div class="map-meta muted" id="mapMeta"></div>
+        </div>
+        <div class="map-scroll">
+          <div id="mapGrid" class="map-grid" role="grid"></div>
+        </div>
+        <div class="legend">
+          <span><i class="dot dot-empty"></i> Vazio</span>
+          <span><i class="dot dot-filled"></i> Preenchido</span>
+          <span><i class="dot dot-current"></i> Foco atual</span>
+          <span><i class="dot dot-skip"></i> Pulado</span>
+        </div>
+        <div class="progress">
+          <div class="progress-bar"><span id="progressFill"></span></div>
+          <div class="progress-text muted" id="progressText"></div>
+        </div>
+      </section>
+
+      <section class="card focus-card">
+        <div class="focus-head">
+          <span class="muted">Foco atual</span>
+          <h2 id="focusCoord">—</h2>
+          <div class="muted small" id="focusPosition"></div>
+        </div>
+
+        <form id="focusForm" class="focus-form"></form>
+
+        <div class="focus-nav">
+          <button type="button" class="btn ghost" id="btnPrev">← Anterior</button>
+          <button type="button" class="btn ghost" id="btnSkip">Pular</button>
+          <button type="button" class="btn" id="btnNext">Salvar e próximo →</button>
+        </div>
+        <p class="muted small saved-hint" id="savedHint"></p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer muted small">
+    Dados salvos automaticamente neste navegador. Exporte para guardar permanentemente.
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
