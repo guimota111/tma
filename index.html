@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fluxo de TMA — Patologia</title>
+  <title>TMA Mapper — Pathology</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -11,84 +11,57 @@
     <div class="brand">
       <span class="logo">🔬</span>
       <div>
-        <h1>Fluxo de TMA</h1>
-        <p class="subtitle">Mapeamento de Tissue Microarray</p>
+        <h1>TMA Mapper</h1>
+        <p class="subtitle">Tissue Microarray result tracking</p>
       </div>
     </div>
     <div class="topbar-actions" id="topbarActions" hidden>
-      <button class="btn ghost" id="btnReset" type="button">Novo mapa</button>
-      <button class="btn ghost" id="btnImport" type="button">Importar</button>
-      <button class="btn ghost" id="btnExportJson" type="button">Exportar JSON</button>
-      <button class="btn" id="btnExportCsv" type="button">Exportar CSV</button>
-      <input type="file" id="fileImport" accept="application/json" hidden />
+      <button class="btn ghost" id="btnReset" type="button">New map</button>
+      <button class="btn" id="btnCopy" type="button">Copy results</button>
     </div>
   </header>
 
-  <!-- ETAPA 1: Configuração -->
+  <!-- STEP 1: Setup -->
   <main id="setupScreen" class="screen">
     <section class="card setup">
-      <h2>Configurar o papel do TMA</h2>
-      <p class="muted">Defina quantas bolinhas (focos / cores) o seu papel de TMA possui.</p>
+      <h2>Set up the TMA slide</h2>
+      <p class="muted">Enter how many pink dots (cores) the TMA has.</p>
 
       <form id="setupForm" class="setup-form">
         <div class="grid-2">
           <label class="field">
-            <span>Bolinhas na vertical (linhas)</span>
+            <span>Rows (vertical)</span>
             <input type="number" id="inputRows" min="1" max="40" value="6" required />
           </label>
           <label class="field">
-            <span>Bolinhas na horizontal (colunas)</span>
+            <span>Columns (horizontal)</span>
             <input type="number" id="inputCols" min="1" max="40" value="8" required />
           </label>
         </div>
 
-        <fieldset class="field">
-          <legend>Rótulo das linhas</legend>
-          <div class="radio-row">
-            <label><input type="radio" name="rowLabel" value="letters" checked /> Letras (A, B, C…)</label>
-            <label><input type="radio" name="rowLabel" value="numbers" /> Números (1, 2, 3…)</label>
-          </div>
-        </fieldset>
-
-        <fieldset class="field">
-          <legend>Ordem de percurso (foco a foco)</legend>
-          <div class="radio-row">
-            <label><input type="radio" name="order" value="row" checked /> Linha por linha (←→ sempre da esquerda)</label>
-            <label><input type="radio" name="order" value="serpentine" /> Serpentina (←→ alternando o sentido)</label>
-          </div>
-        </fieldset>
-
-        <fieldset class="field">
-          <legend>Informações de cada foco</legend>
-          <p class="muted small">O sistema vai pedir estes campos em cada bolinha. Edite à vontade.</p>
-          <div id="fieldsList" class="fields-list"></div>
-          <button type="button" class="btn ghost small" id="btnAddField">+ Adicionar campo</button>
-        </fieldset>
-
         <div class="setup-footer">
           <div class="preview-count muted" id="previewCount"></div>
-          <button type="submit" class="btn big">Gerar mapa →</button>
+          <button type="submit" class="btn big">OK — build map →</button>
         </div>
       </form>
     </section>
   </main>
 
-  <!-- ETAPA 2: Mapa + percurso guiado -->
+  <!-- STEP 2: Map + guided walkthrough -->
   <main id="workScreen" class="screen" hidden>
     <div class="work-layout">
       <section class="card map-card">
         <div class="map-head">
-          <h2>Mapa do TMA</h2>
+          <h2>TMA map</h2>
           <div class="map-meta muted" id="mapMeta"></div>
         </div>
         <div class="map-scroll">
           <div id="mapGrid" class="map-grid" role="grid"></div>
         </div>
         <div class="legend">
-          <span><i class="dot dot-empty"></i> Vazio</span>
-          <span><i class="dot dot-filled"></i> Preenchido</span>
-          <span><i class="dot dot-current"></i> Foco atual</span>
-          <span><i class="dot dot-skip"></i> Pulado</span>
+          <span><i class="dot dot-empty"></i> Empty</span>
+          <span><i class="dot dot-filled"></i> Filled</span>
+          <span><i class="dot dot-current"></i> Current core</span>
         </div>
         <div class="progress">
           <div class="progress-bar"><span id="progressFill"></span></div>
@@ -98,25 +71,34 @@
 
       <section class="card focus-card">
         <div class="focus-head">
-          <span class="muted">Foco atual</span>
+          <span class="muted">Current core</span>
           <h2 id="focusCoord">—</h2>
           <div class="muted small" id="focusPosition"></div>
         </div>
 
-        <form id="focusForm" class="focus-form"></form>
+        <form id="focusForm" class="focus-form">
+          <label>
+            <span>TMA result</span>
+            <textarea id="tmaResult" rows="4" placeholder="Type the result for this core…"></textarea>
+          </label>
+        </form>
 
         <div class="focus-nav">
-          <button type="button" class="btn ghost" id="btnPrev">← Anterior</button>
-          <button type="button" class="btn ghost" id="btnSkip">Pular</button>
-          <button type="button" class="btn" id="btnNext">Salvar e próximo →</button>
+          <button type="button" class="btn ghost" id="btnPrev">← Previous</button>
+          <button type="button" class="btn" id="btnNext">Save & next →</button>
         </div>
         <p class="muted small saved-hint" id="savedHint"></p>
+
+        <div class="finish">
+          <button type="button" class="btn big copy" id="btnCopyBottom">📋 Copy all results to clipboard</button>
+          <p class="muted small">Results are copied stacked (one per line), ready to paste into a spreadsheet column.</p>
+        </div>
       </section>
     </div>
   </main>
 
   <footer class="footer muted small">
-    Dados salvos automaticamente neste navegador. Exporte para guardar permanentemente.
+    Data is saved automatically in this browser. Copy the results to keep them.
   </footer>
 
   <script src="app.js"></script>
