@@ -39,6 +39,13 @@
           </label>
         </div>
 
+        <fieldset class="field">
+          <legend>Result fields per core</legend>
+          <p class="muted small">Each core will have these fields. Name each result. On export, a core's results go side by side (tab-separated columns).</p>
+          <div id="fieldsList" class="fields-list"></div>
+          <button type="button" class="btn ghost small" id="btnAddField">+ Add result field</button>
+        </fieldset>
+
         <div class="setup-footer">
           <div class="preview-count muted" id="previewCount"></div>
           <button type="submit" class="btn big">OK — build map →</button>
@@ -76,12 +83,7 @@
           <div class="muted small" id="focusPosition"></div>
         </div>
 
-        <form id="focusForm" class="focus-form">
-          <label>
-            <span>TMA result</span>
-            <textarea id="tmaResult" rows="4" placeholder="Type the result for this core…"></textarea>
-          </label>
-        </form>
+        <form id="focusForm" class="focus-form"></form>
 
         <div class="focus-nav">
           <button type="button" class="btn ghost" id="btnPrev">← Previous</button>

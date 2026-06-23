@@ -1,12 +1,15 @@
-/* TMA Mapper — single "TMA result" field per core, copy stacked to clipboard.
+/* TMA Mapper — one or more named result fields per core.
+   Copy stacked to clipboard: one core per line, the core's results
+   tab-separated (so they land in separate spreadsheet columns).
    All data stays local (localStorage). No backend. */
 
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "tma-mapper-v1";
+  const STORAGE_KEY = "tma-mapper-v2";
+  const DEFAULT_FIELDS = ["TMA result"];
 
-  /** @type {{rows:number, cols:number, results:Object, current:number}} */
+  /** @type {{rows:number, cols:number, fields:string[], results:Object, current:number}} */
   let state = null;
 
   // ---------- Coordinate helpers ----------
@@ -28,6 +31,8 @@
     return seq;
   }
 
+  const hasAnyValue = (data) => !!data && Object.values(data).some((v) => v && String(v).trim());
+
   // ---------- Persistence ----------
   const save = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {} };
   const load = () => {
@@ -43,6 +48,33 @@
   // ===================================================================
   // STEP 1 — Setup
   // ===================================================================
+  function renderFieldRows(fields) {
+    const list = el("fieldsList");
+    list.innerHTML = "";
+    fields.forEach((name) => {
+      const row = document.createElement("div");
+      row.className = "field-row";
+      const input = document.createElement("input");
+      input.type = "text";
+      input.value = name;
+      input.placeholder = "Result name (e.g. TMA result, IHC, score)";
+      const rm = document.createElement("button");
+      rm.type = "button";
+      rm.className = "btn-remove";
+      rm.textContent = "×";
+      rm.title = "Remove field";
+      rm.addEventListener("click", () => row.remove());
+      row.append(input, rm);
+      list.append(row);
+    });
+  }
+
+  function collectFields() {
+    return [...document.querySelectorAll("#fieldsList input")]
+      .map((i) => i.value.trim())
+      .filter(Boolean);
+  }
+
   function updatePreviewCount() {
     const r = parseInt(el("inputRows").value, 10) || 0;
     const c = parseInt(el("inputCols").value, 10) || 0;
@@ -50,15 +82,25 @@
   }
 
   function initSetup() {
+    renderFieldRows(DEFAULT_FIELDS);
     updatePreviewCount();
     el("inputRows").addEventListener("input", updatePreviewCount);
     el("inputCols").addEventListener("input", updatePreviewCount);
+    el("btnAddField").addEventListener("click", () => {
+      const list = el("fieldsList");
+      const current = collectFields();
+      current.push("");
+      renderFieldRows(current);
+      list.querySelector(".field-row:last-child input")?.focus();
+    });
 
     el("setupForm").addEventListener("submit", (e) => {
       e.preventDefault();
       const rows = Math.max(1, Math.min(40, parseInt(el("inputRows").value, 10) || 1));
       const cols = Math.max(1, Math.min(40, parseInt(el("inputCols").value, 10) || 1));
-      state = { rows, cols, results: {}, current: 0 };
+      let fields = collectFields();
+      if (fields.length === 0) fields = [...DEFAULT_FIELDS];
+      state = { rows, cols, fields, results: {}, current: 0 };
       save();
       startWork();
     });
@@ -75,7 +117,8 @@
     setupScreen.hidden = true;
     workScreen.hidden = false;
     topbarActions.hidden = false;
-    el("mapMeta").textContent = `${state.rows} rows × ${state.cols} columns`;
+    el("mapMeta").textContent =
+      `${state.rows} rows × ${state.cols} columns · ${state.fields.length} field${state.fields.length > 1 ? "s" : ""} per core`;
     buildGrid();
     renderFocus();
   }
@@ -119,12 +162,11 @@
     const [cr, cc] = order[state.current];
     document.querySelectorAll(".core").forEach((core) => {
       const key = core.dataset.key;
-      const hasValue = !!(state.results[key] && state.results[key].trim());
-      core.classList.toggle("filled", hasValue);
+      core.classList.toggle("filled", hasAnyValue(state.results[key]));
       core.classList.toggle("current", key === keyOf(cr, cc));
     });
 
-    const done = Object.values(state.results).filter((v) => v && v.trim()).length;
+    const done = Object.values(state.results).filter(hasAnyValue).length;
     const total = state.rows * state.cols;
     el("progressFill").style.width = `${(done / total) * 100}%`;
     el("progressText").textContent = `${done} of ${total} cores filled`;
@@ -133,16 +175,32 @@
   function renderFocus() {
     const [r, c] = order[state.current];
     const key = keyOf(r, c);
+    const data = state.results[key] || {};
 
     el("focusCoord").textContent = coordOf(r, c);
     el("focusPosition").textContent =
       `Core ${state.current + 1} of ${order.length}  ·  row ${rowLabel(r)}, column ${colLabel(c)}`;
 
-    const input = el("tmaResult");
-    input.value = state.results[key] || "";
-    setTimeout(() => input.focus(), 0);
+    const form = el("focusForm");
+    form.innerHTML = "";
+    state.fields.forEach((field, idx) => {
+      const label = document.createElement("label");
+      const span = document.createElement("span");
+      span.textContent = field;
+      const input = document.createElement("textarea");
+      input.rows = state.fields.length > 2 ? 2 : 3;
+      input.placeholder = `Type ${field} for this core…`;
+      input.value = data[field] || "";
+      input.dataset.field = field;
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); saveAndNext(); }
+      });
+      label.append(span, input);
+      form.append(label);
+      if (idx === 0) setTimeout(() => input.focus(), 0);
+    });
 
-    el("savedHint").textContent = (state.results[key] && state.results[key].trim())
+    el("savedHint").textContent = hasAnyValue(data)
       ? "Already filled — edit and save again if needed." : "";
 
     refreshGrid();
@@ -152,8 +210,12 @@
   function commitCurrent() {
     const [r, c] = order[state.current];
     const key = keyOf(r, c);
-    const value = el("tmaResult").value.trim();
-    if (value) state.results[key] = value;
+    const data = {};
+    document.querySelectorAll("#focusForm [data-field]").forEach((inp) => {
+      const v = inp.value.trim();
+      if (v) data[inp.dataset.field] = v;
+    });
+    if (Object.keys(data).length) state.results[key] = data;
     else delete state.results[key];
     save();
   }
@@ -192,11 +254,17 @@
   }
 
   // ===================================================================
-  // Copy results — stacked, one per line (no numbering), in map order.
+  // Copy results — one core per line, the core's fields tab-separated
+  // (so each field lands in its own spreadsheet column). No numbering.
   // Empty cores are kept as blank lines to preserve position alignment.
   // ===================================================================
+  const cleanCell = (v) => String(v || "").replace(/[\t\r\n]+/g, " ").trim();
+
   function buildResultsText() {
-    return order.map(([r, c]) => state.results[keyOf(r, c)] || "").join("\n");
+    return order.map(([r, c]) => {
+      const data = state.results[keyOf(r, c)] || {};
+      return state.fields.map((f) => cleanCell(data[f])).join("\t");
+    }).join("\n");
   }
 
   async function copyResults() {
@@ -226,6 +294,7 @@
     workScreen.hidden = true;
     topbarActions.hidden = true;
     setupScreen.hidden = false;
+    renderFieldRows(DEFAULT_FIELDS);
     updatePreviewCount();
   }
 
@@ -240,15 +309,11 @@
     el("btnCopy").addEventListener("click", copyResults);
     el("btnCopyBottom").addEventListener("click", copyResults);
 
-    // Ctrl/Cmd+Enter saves and moves to next core
-    el("tmaResult").addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); saveAndNext(); }
-    });
-
     const saved = load();
     if (saved && saved.rows && saved.cols) {
       state = saved;
       if (typeof state.current !== "number") state.current = 0;
+      if (!Array.isArray(state.fields) || state.fields.length === 0) state.fields = [...DEFAULT_FIELDS];
       if (!state.results) state.results = {};
       startWork();
     }
