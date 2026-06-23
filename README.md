@@ -1,40 +1,55 @@
-# Fluxo de TMA — Patologia
+# TMA Mapper — Pathology
 
-Site simples para **organizar o mapeamento de um papel de TMA** (Tissue Microarray)
-foco a foco (core a core).
+A simple static site to help track **TMA (Tissue Microarray)** reading,
+core by core, in the pathology service.
 
-## O que faz
+## What it does
 
-1. Você informa quantas **bolinhas na vertical** (linhas) e na **horizontal** (colunas) o papel de TMA tem.
-2. O site monta o **esquema/mapa** com as bolinhas numeradas.
-3. Ele **percorre foco a foco**, mostrando a **coordenada atual** (ex.: `A1`, `B2`),
-   e você digita as informações de cada um.
-4. O mapa vai sendo preenchido visualmente conforme você avança.
-5. No fim você **exporta os dados** em CSV (para Excel) ou JSON.
+1. You enter how many **rows** and **columns** of pink dots (cores) the TMA has.
+2. After you click **OK**, the site builds a **map** of numbered cores.
+3. It walks you **core by core**, highlighting the **current core** (e.g. `A1`, `B2`).
+4. For each core you fill in a single field — **TMA result** — and move to the next.
+5. You can click any dot, or use **Previous**, to **go back and edit** what you already filled.
+6. When you're done, click **Copy results** to put all results on the clipboard,
+   **stacked one per line** (in map order), ready to paste into a spreadsheet column.
 
-## Recursos
+The copied format is simply the results stacked, with no numbering:
 
-- Escolha do rótulo das linhas: letras (A, B, C…) ou números.
-- Ordem de percurso **linha por linha** ou **serpentina** (alternando o sentido — comum na leitura de TMA).
-- Campos de informação **personalizáveis** (padrão: Identificação, Diagnóstico, Observações).
-- Clique em qualquer bolinha do mapa para **pular direto** até ela.
-- Botão **Pular** marca focos vazios/danificados.
-- **Salvamento automático** no navegador (localStorage) — pode fechar e continuar depois.
-- **Exportar CSV/JSON** e **importar JSON** para retomar em outra máquina.
-- Atalho: tecle **Enter** num campo para salvar e ir ao próximo foco.
+```
+TMA result 1
+TMA result 2
+TMA result 3
+...
+```
 
-## Como usar
+Empty cores are kept as blank lines so each line still matches its core position.
 
-É um site estático, sem dependências. Basta abrir o `index.html` no navegador.
+## Features
 
-Para servir localmente (opcional):
+- Pink dots laid out as a grid map, with row letters (A, B, C…) and column numbers.
+- Live **current core** indicator and a **progress** bar.
+- Click any dot to **jump** straight to it.
+- **Autosave** in the browser (localStorage) — close and continue later.
+- Shortcut: **Ctrl/Cmd + Enter** in the result box saves and goes to the next core.
+
+## How to use
+
+It's a static site with no dependencies. Just open `index.html` in a browser.
+
+To serve locally (optional):
 
 ```bash
 python3 -m http.server 8000
-# abra http://localhost:8000
+# open http://localhost:8000
 ```
 
-## Privacidade
+## GitHub Pages
 
-Nenhum dado sai do seu navegador. Tudo fica salvo localmente até você exportar
-ou apagar. Não há servidor nem envio de informações.
+This repo is meant to be published with GitHub Pages. In the repository
+**Settings → Pages**, set the source to the branch root, and the site will be
+served from `index.html`.
+
+## Privacy
+
+No data leaves your browser. Everything is stored locally until you copy it or
+clear it. There is no server and no data is sent anywhere.
